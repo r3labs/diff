@@ -24,12 +24,12 @@ func (d *Differ) diffMap(path []string, a, b reflect.Value, parent interface{}) 
 
 	for _, k := range a.MapKeys() {
 		ae := a.MapIndex(k)
-		c.addA(exportInterface(k), &ae)
+		c.addA(d.mapKey(k), &ae)
 	}
 
 	for _, k := range b.MapKeys() {
 		be := b.MapIndex(k)
-		c.addB(exportInterface(k), &be)
+		c.addB(d.mapKey(k), &be)
 	}
 
 	return d.diffComparative(path, c, exportInterface(a))
@@ -63,7 +63,7 @@ func (d *Differ) mapValues(t string, path []string, a reflect.Value) error {
 				err = d.diff(append(path, string(b)), xe, ae, a.Interface())
 			}
 		} else {
-			err = d.diff(append(path, fmt.Sprint(k.Interface())), xe, ae, a.Interface())
+			err = d.diff(append(path, fmt.Sprint(d.mapKey(k))), xe, ae, a.Interface())
 		}
 		if err != nil {
 			return err
@@ -78,4 +78,12 @@ func (d *Differ) mapValues(t string, path []string, a reflect.Value) error {
 	}
 
 	return nil
+}
+
+// Keep raw string keys in ordinary paths, even when they implement fmt.Stringer.
+func (d *Differ) mapKey(k reflect.Value) interface{} {
+	if !d.StructMapKeys && k.Kind() == reflect.String {
+		return k.String()
+	}
+	return exportInterface(k)
 }
