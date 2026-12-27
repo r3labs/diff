@@ -35,18 +35,20 @@ func (d *Differ) renderSlice(c *ChangeValue) {
 	} else if c.change.Type == CREATE && !c.HasFlag(OptionNoCreate) {
 		x = c.NewArrayElement()
 	}
-	if !x.IsValid() {
-		if !c.HasFlag(OptionOmitUnequal) {
-			c.AddError(NewErrorf("Value index %d is invalid", c.index).
-				WithCause(NewError("scanning for Value index")))
-			for c.index = 0; c.index < c.Len(); c.index++ {
-				y := c.Index(c.index)
-				if reflect.DeepEqual(y, c.change.From) {
-					c.AddError(NewErrorf("Value changed index to %d", c.index))
-					x = y
+	if !x.IsValid() && !c.HasFlag(OptionOmitUnequal) {
+		// Earlier deletions can move the last element to a lower index.
+		if err == nil && c.change.Type == DELETE && c.pos+1 == len(c.change.Path) {
+			for i := 0; i < c.Len(); i++ {
+				y := c.Index(i)
+				if y.CanInterface() && reflect.DeepEqual(y.Interface(), c.change.From) {
+					c.index, x = i, y
 					break
 				}
 			}
+		}
+		if !x.IsValid() {
+			c.AddError(NewErrorf("Value index %d is invalid", c.index).
+				WithCause(NewError("scanning for Value index")))
 		}
 	}
 	if !x.IsValid() && c.change.Type != DELETE && !c.HasFlag(OptionNoCreate) {
