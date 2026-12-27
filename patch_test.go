@@ -349,3 +349,35 @@ func TestPatch(t *testing.T) {
 		assert.False(t, patchLog.HasErrors())
 	})
 }
+
+func TestPatchMultipleSliceDeletes(t *testing.T) {
+	type OrderItems struct {
+		Items []string `json:"items"`
+	}
+	type Order struct {
+		OrderItems OrderItems `json:"orderItems"`
+	}
+
+	d, err := diff.NewDiffer(diff.TagName("json"))
+	require.NoError(t, err)
+	for _, remaining := range [][]string{nil, {}, {"1"}} {
+		order := Order{OrderItems{[]string{"1", "2", "4"}}}
+		changes, err := d.Diff(order, Order{OrderItems{remaining}})
+		require.NoError(t, err)
+		require.Len(t, changes, 3-len(remaining))
+
+		log := d.Patch(changes, &order)
+		assert.True(t, log.Applied())
+		assert.False(t, log.HasErrors())
+		assert.ElementsMatch(t, remaining, order.OrderItems.Items)
+	}
+}
+
+func TestPatchMissingSliceDelete(t *testing.T) {
+	items := []string{"keep"}
+	log := diff.Patch(diff.Changelog{
+		{Type: diff.DELETE, Path: []string{"2"}, From: "missing"},
+	}, &items)
+	assert.True(t, log.HasErrors())
+	assert.Equal(t, []string{"keep"}, items)
+}
