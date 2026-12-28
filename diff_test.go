@@ -1154,3 +1154,33 @@ func copyAppend(src []string, elems ...string) []string {
 	}
 	return dst
 }
+
+func TestDiffNilAndEmptySlices(t *testing.T) {
+	type record struct{ A []string }
+	for _, tc := range []struct {
+		name     string
+		from, to []string
+	}{
+		{"nil to empty", nil, []string{}},
+		{"empty to nil", []string{}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, after := record{tc.from}, record{tc.to}
+			changes, err := diff.Diff(before, after)
+			require.NoError(t, err)
+			require.Len(t, changes, 1)
+			assert.Equal(t, diff.UPDATE, changes[0].Type)
+			assert.Equal(t, []string{"A"}, changes[0].Path)
+			assert.Equal(t, tc.from, changes[0].From)
+			assert.Equal(t, tc.to, changes[0].To)
+			assert.False(t, diff.Patch(changes, &before).HasErrors())
+			assert.Equal(t, after, before)
+		})
+	}
+
+	for _, same := range []interface{}{[]string(nil), []string{}, [0]string{}} {
+		changes, err := diff.Diff(same, same)
+		require.NoError(t, err)
+		assert.Empty(t, changes)
+	}
+}

@@ -69,7 +69,8 @@ func (d *Differ) diffStruct(path []string, a, b reflect.Value, parent interface{
 }
 
 func (d *Differ) structValues(t string, path []string, a reflect.Value) error {
-	var nd Differ
+	// The zero struct here is synthetic, so empty slices have no elements to create or delete.
+	nd := Differ{comparingStructValues: true}
 	nd.Filter = d.Filter
 	nd.customValueDiffers = d.customValueDiffers
 
