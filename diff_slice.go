@@ -23,6 +23,14 @@ func (d *Differ) diffSlice(path []string, a, b reflect.Value, parent interface{}
 		return ErrTypeMismatch
 	}
 
+	// With no elements to compare, only a change in slice nilness can remain.
+	if a.Kind() == reflect.Slice && a.Len() == 0 && b.Len() == 0 {
+		if !d.comparingStructValues && a.IsNil() != b.IsNil() {
+			d.cl.Add(UPDATE, path, exportInterface(a), exportInterface(b), parent)
+		}
+		return nil
+	}
+
 	if d.comparative(a, b) {
 		return d.diffSliceComparative(path, a, b)
 	}

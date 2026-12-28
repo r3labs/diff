@@ -79,6 +79,7 @@ type Differ struct {
 	SliceOrdering          bool
 	DisableStructValues    bool
 	customValueDiffers     []ValueDiffer
+	comparingStructValues  bool
 	cl                     Changelog
 	AllowTypeMismatch      bool
 	DiscardParent          bool
