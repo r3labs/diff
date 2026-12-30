@@ -24,12 +24,12 @@ func (d *Differ) diffTime(path []string, a, b reflect.Value) error {
 		return ErrTypeMismatch
 	}
 
-	// Marshal and unmarshal time type will lose accuracy. Using unix nano to compare time type.
-	au := exportInterface(a).(time.Time).UnixNano()
-	bu := exportInterface(b).(time.Time).UnixNano()
+	// Compare wall times without the monotonic readings lost during serialization.
+	at := exportInterface(a).(time.Time)
+	bt := exportInterface(b).(time.Time)
 
-	if au != bu {
-		d.cl.Add(UPDATE, path, exportInterface(a), exportInterface(b))
+	if !at.Round(0).Equal(bt.Round(0)) {
+		d.cl.Add(UPDATE, path, at, bt)
 	}
 
 	return nil

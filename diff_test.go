@@ -647,6 +647,26 @@ func TestDiff(t *testing.T) {
 	}
 }
 
+func TestDiffTime(t *testing.T) {
+	epoch := time.Unix(0, 0).UTC()
+	// Exactly 2^64 nanoseconds after the epoch, beyond the range of UnixNano.
+	later := time.Unix(18446744073, 709551616).UTC()
+	cl, err := diff.Diff(epoch, later)
+	require.NoError(t, err)
+	require.Len(t, cl, 1)
+	assert.Equal(t, diff.UPDATE, cl[0].Type)
+	assert.Equal(t, epoch, cl[0].From)
+	assert.Equal(t, later, cl[0].To)
+
+	cl, err = diff.Diff(later, later.In(time.FixedZone("test", 3600)))
+	require.NoError(t, err)
+	assert.Empty(t, cl)
+
+	cl, err = diff.Diff(later, later.Add(time.Nanosecond))
+	require.NoError(t, err)
+	assert.Len(t, cl, 1)
+}
+
 func TestDiffSliceOrdering(t *testing.T) {
 	cases := []struct {
 		Name      string
